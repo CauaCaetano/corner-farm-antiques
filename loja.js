@@ -1,0 +1,14 @@
+(function(){
+function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function gbp(x){return(x<0?'\u2212':'')+'\u00a3'+Math.abs(x).toLocaleString('en-GB',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2})}
+function src(o){return o.ph&&/^data:image\/jpeg;base64,/.test(o.ph)?o.ph:o.nophoto?'icone.png':'f/'+(+o.n)+'.webp'}
+var root={e:e,gbp:gbp,src:src};window.Loja=root;
+var L=Stock.list();function dono(o){return'href="piece.html?n='+(+o.n)+'"'}
+function card(o){return'<a class="pc'+(o.sold?' sold':'')+'" '+dono(o)+'><div class="im"><img src="'+src(o)+'" alt="'+e(o.t)+'"></div><div class="et">'+(o.m&&o.c=='longcase'?'<b>'+e(o.m)+'</b><i>'+e(o.w)+'</i>':'<b>'+e(o.t.replace(/^An? /,''))+'</b>')+'<i>Stock No. '+(+o.n)+'</i><strong>'+(o.sold?'Sold':o.ask?gbp(o.ask):'Ask for price')+'</strong></div></a>'}
+document.querySelectorAll('[data-pick]').forEach(function(d){var P=d.dataset.pick.split(',').map(Number),A=L.filter(function(o){return P.indexOf(o.n)>=0&&!o.sold}).sort(function(a,b){return P.indexOf(a.n)-P.indexOf(b.n)});L.forEach(function(o){if(A.length<6&&o.c=='longcase'&&!o.sold&&A.indexOf(o)<0)A.push(o)});d.innerHTML=A.map(card).join('')});
+document.querySelectorAll('[data-cat]').forEach(function(d){var c=d.dataset.cat.split(',');d.innerHTML=L.filter(function(o){return c.indexOf(o.c)>=0&&o.pub!==false}).sort(function(a,b){return(a.sold?1:0)-(b.sold?1:0)||b.n-a.n}).map(card).join('')});
+var f=document.getElementById('ficha');if(f){var n=+new URLSearchParams(location.search).get('n')||6321,o=L.filter(function(x){return x.n===n&&x.pub!==false})[0];
+if(!o)f.innerHTML='<div class="tx"><h1>That piece is no longer listed</h1><p>See the <a href="clocks.html">clocks</a> or the <a href="furniture.html">furniture</a> that is here now.</p></div>';
+else{document.title=o.t+' | Corner Farm Antiques';f.className='ficha';f.innerHTML='<div class="im"><button class="g" aria-label="Open photo: '+e(o.t)+'"><img src="'+src(o)+'" alt="'+e(o.t)+'"></button></div><div class="tx"><h1 style="font-size:clamp(32px,3.6vw,48px)">'+e(o.t)+'</h1><p class="pre">'+(o.sold?'Sold':o.ask?gbp(o.ask):'Ask for the price')+'</p><dl><dt>Stock No.</dt><dd>'+n+'</dd>'+(o.s?'<dt>Size</dt><dd>'+e(o.s)+'</dd>':'')+'</dl>'+(o.d?'<p>'+e(o.d)+'</p>':'')+(o.sold?'<p><a href="clocks.html">See what is in stock</a></p>':(o.ask>400?'<p>Free delivery within England and Wales, in our own vehicles.</p>':'')+'<div class="bts"><a class="bt" href="mailto:cornerfarmantiques@btopenworld.com?subject='+encodeURIComponent('Stock No. '+n+', '+o.t)+'">Email about this piece</a><a class="bt b2" href="tel:+441952691543">Ring 01952 691543</a></div>')+'</div>'}}
+var p=document.querySelector('.prop');if(p&&!document.body.classList.contains('lv'))p.insertAdjacentHTML('beforeend',' The <a href="stockbook.html">stock book</a> is the private half: mark a piece as sold there and it shows as sold here.');
+})();
