@@ -1,6 +1,5 @@
 /* Stock book engine. Rules: gov.uk/vat-margin-schemes (keeping records, VAT return). */
 (function(root){
-var KEY='cfa-stock';
 function r2(x){return Math.round((x+Number.EPSILON)*100)/100}
 function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function day(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2])}
@@ -21,19 +20,17 @@ function csv(L){
  var H=['Stock number','Description','Date of purchase','Purchase invoice number','Name of seller','Address of seller','Purchase price','Date of sale','Sales invoice number','Name of buyer','Address of buyer','Selling price','Margin on sale','VAT due','Scheme','Repairs (not in the margin)'];
  function c(v){v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v)&&isNaN(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
  return '\ufeff'+[H].concat(L.map(function(i){var k=calc(i);return[i.n,i.t,i.bought,i.pinv,i.from,i.fromAd,i.paid,i.sold,i.sinv,i.to,i.toAd,i.sold?i.price:'',k&&k.margin,k&&k.vat,i.vatIn?'Normal VAT':'Margin scheme',i.work]})).map(function(l){return l.map(c).join(',')}).join('\r\n')}
-/* storage: only what the owner changed; pieces come from pieces.js */
-function read(){try{var s=JSON.parse(localStorage.getItem(KEY));return s&&s.ch?s:null}catch(e){return null}}
-function fresh(){return{ch:{},add:[],st:0,vatno:'',ex:true}}
-function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(e){return false}}
+var GONE=[5993,6459,6642,6235];
 function ago(n,floor){var d=new Date();d.setDate(d.getDate()-n);var s=iso(d);return floor&&s<floor?floor:s}
 function examples(st){
  var q=quarter(new Date(),st)[0],E={};
  [[6261,212,1800],[6264,171,2900],[6275,96,2650],[6321,140,7200],[6305,64,3300],[7656,51,1700],[7301,120,3400],[7598,38,1500],[6693,77,4800],[6996,20,2300]].forEach(function(x,i){E[x[0]]={bought:ago(x[1]),from:'Example seller '+(i+1),fromAd:'Example address',paid:x[2],pinv:'P'+(101+i),eg:1}});
  [[5993,150,190,34,425],[6459,133,480,22,895],[6642,118,610,11,1250],[6235,90,140,3,120]].forEach(function(x,i){E[x[0]]={bought:ago(x[1]),from:'Example seller '+(i+11),fromAd:'Example address',paid:x[2],pinv:'P'+(111+i),sold:ago(x[3],q),to:'Example buyer '+(i+1),toAd:'Example address',price:x[4],sinv:'S'+(201+i),kind:'a',eg:1}});
  E[6642].work=85;return E}
-function list(s){
- s=s||read()||fresh();var E=s.ex?examples(s.st):{},A=(root.PIECES||[]).concat((root.GONE||[]).filter(function(g){return s.ex||s.ch[g.n]}),s.add);
- return A.map(function(p){var o={},k;for(k in p)o[k]=p[k];o.ask=p.p;[E[p.n],s.ch[p.n]].forEach(function(x){if(x)for(k in x)o[k]=x[k]});return o}).filter(function(o){return!o.del}).sort(function(a,b){return b.n-a.n})}
-root.Stock={r2:r2,iso:iso,day:day,quarter:quarter,calc:calc,report:report,csv:csv,read:read,fresh:fresh,save:save,list:list,KEY:KEY};
+function list(b){
+ var E=b.ex?examples(b.st||0):{},P={};(root.PIECES||[]).forEach(function(p){P[p.n]=p});
+ return b.list.map(function(p){var o={},k,s=P[p.n];if(s){o.d=s.d;o.s=s.s}for(k in p)o[k]=p[k];o.ask=p.p;o.sold=p.sold||(p.x?'x':'');if(!p.k&&E[p.n])for(k in E[p.n])o[k]=E[p.n][k];return o})
+ .filter(function(o){return o.k||b.ex||GONE.indexOf(o.n)<0}).sort(function(a,b){return b.n-a.n})}
+root.Stock={r2:r2,iso:iso,day:day,quarter:quarter,calc:calc,report:report,csv:csv,list:list};
 if(typeof module!='undefined')module.exports=root.Stock;
 })(typeof window!='undefined'?window:globalThis);
